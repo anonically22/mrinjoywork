@@ -1,4 +1,8 @@
 import { handleAuthRoutes } from './api/auth.js';
+import { handleCasesRoutes } from './api/cases.js';
+import { handleClientsRoutes } from './api/clients.js';
+import { handleDeadlinesRoutes } from './api/deadlines.js';
+import { handleIpTypesRoutes } from './api/ip-types.js';
 import { handleUsersRoutes } from './api/users.js';
 import { db } from './lib/db.js';
 import { error, json } from './lib/http.js';
@@ -20,6 +24,18 @@ export default {
 
         const usersRes = await handleUsersRoutes(request, url, env, sql);
         if (usersRes) return usersRes;
+
+        const ipTypesRes = await handleIpTypesRoutes(request, url, env, sql);
+        if (ipTypesRes) return ipTypesRes;
+
+        const clientsRes = await handleClientsRoutes(request, url, env, sql);
+        if (clientsRes) return clientsRes;
+
+        const casesRes = await handleCasesRoutes(request, url, env, sql);
+        if (casesRes) return casesRes;
+
+        const deadlinesRes = await handleDeadlinesRoutes(request, url, env, sql);
+        if (deadlinesRes) return deadlinesRes;
 
         return error(404, 'not_found', 'API route not found.');
       } catch (err) {

@@ -13,6 +13,8 @@ export function navigate(hashPath) {
 export function StoreProvider({ children }) {
   const [user, setUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const [ipTypes, setIpTypes] = useState([]);
+  const [statuses, setStatuses] = useState([]);
   const [toasts, setToasts] = useState([]);
 
   const removeToast = useCallback((id) => {
@@ -32,6 +34,8 @@ export function StoreProvider({ children }) {
     configureApiHandlers({
       onUnauthorized: () => {
         setUser(null);
+        setIpTypes([]);
+        setStatuses([]);
         navigate('/login');
       },
       onPasswordChangeRequired: () => {
@@ -41,10 +45,24 @@ export function StoreProvider({ children }) {
     });
   }, [addToast]);
 
+  const refreshIpTypes = useCallback(async () => {
+    try {
+      const data = await api('/api/ip-types', { suppressErrorToast: true });
+      setIpTypes(data.ip_types || []);
+      setStatuses(data.statuses || []);
+      return data.ip_types || [];
+    } catch {
+      return [];
+    }
+  }, []);
+
   const refreshMe = useCallback(async () => {
     try {
       const data = await api('/api/auth/me', { suppressErrorToast: true });
       setUser(data.user);
+      if (data.user && !data.user.must_change_pw) {
+        refreshIpTypes();
+      }
       return data.user;
     } catch {
       setUser(null);
@@ -52,7 +70,7 @@ export function StoreProvider({ children }) {
     } finally {
       setAuthChecked(true);
     }
-  }, []);
+  }, [refreshIpTypes]);
 
   const logout = useCallback(async () => {
     try {
@@ -61,6 +79,8 @@ export function StoreProvider({ children }) {
       // Ignore logout error and clear local state anyway
     }
     setUser(null);
+    setIpTypes([]);
+    setStatuses([]);
     navigate('/login');
   }, []);
 
@@ -68,12 +88,21 @@ export function StoreProvider({ children }) {
     refreshMe();
   }, [refreshMe]);
 
+  useEffect(() => {
+    if (user && !user.must_change_pw && ipTypes.length === 0) {
+      refreshIpTypes();
+    }
+  }, [user, ipTypes.length, refreshIpTypes]);
+
   return (
     <StoreContext.Provider
       value={{
         user,
         setUser,
         authChecked,
+        ipTypes,
+        statuses,
+        refreshIpTypes,
         refreshMe,
         logout,
         toasts,

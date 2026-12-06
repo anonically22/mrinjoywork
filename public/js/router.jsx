@@ -2,8 +2,13 @@ import { useEffect, useState } from 'react';
 import { AppShell } from './components/layout.jsx';
 import { FadeSlideView } from './motion.jsx';
 import { navigate, useAppStore } from './store.jsx';
+import { CaseDetailView } from './views/case-detail.jsx';
+import { CaseNewView } from './views/case-new.jsx';
+import { CasesListView } from './views/cases-list.jsx';
 import { ChangePasswordView } from './views/change-password.jsx';
+import { ClientsView } from './views/clients.jsx';
 import { LoginView } from './views/login.jsx';
+import { SettingsView } from './views/settings.jsx';
 import { UsersView } from './views/users.jsx';
 
 function PlaceholderView({ title, subtitle }) {
@@ -76,29 +81,18 @@ export function Router() {
         subtitle={`Signed in as ${user.username} (${user.role}). Dashboard, cases, clients, team, and reminders will unlock in Phases 4–7.`}
       />
     );
-  } else if (hash.startsWith('#/cases')) {
-    content = (
-      <PlaceholderView
-        title="Cases"
-        subtitle="Case management will be built in Phase 6."
-      />
-    );
+  } else if (hash === '#/cases') {
+    content = <CasesListView />;
+  } else if (hash === '#/cases/new') {
+    content = <CaseNewView />;
+  } else if (/^#\/cases\/\d+$/.test(hash)) {
+    content = <CaseDetailView caseId={hash.slice('#/cases/'.length)} />;
   } else if (hash === '#/clients') {
-    content = (
-      <PlaceholderView
-        title="Clients"
-        subtitle="Client directory will be built in Phase 5."
-      />
-    );
+    content = <ClientsView />;
   } else if (hash === '#/users') {
     content = <UsersView />;
   } else if (hash === '#/settings') {
-    content = (
-      <PlaceholderView
-        title="Settings"
-        subtitle="IP rules, statuses, and notification recipients will be built in Phases 5 and 7."
-      />
-    );
+    content = <SettingsView />;
   } else if (hash === '#/audit') {
     content = (
       <PlaceholderView

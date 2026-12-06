@@ -22,3 +22,31 @@ export function RoleBadge({ role }) {
   const tone = role === 'dev' ? 'gold' : role === 'admin' ? 'amber' : 'neutral';
   return <Badge tone={tone}>{role}</Badge>;
 }
+
+export function DeadlineBadge({ dueDate, status }) {
+  if (status === 'done') {
+    return <Badge tone="success">Done</Badge>;
+  }
+  if (status === 'waived') {
+    return <Badge tone="neutral">Waived</Badge>;
+  }
+  if (!dueDate) {
+    return <Badge tone="neutral">Open</Badge>;
+  }
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayMs = Date.parse(`${todayStr}T00:00:00Z`);
+  const dueMs = Date.parse(`${dueDate}T00:00:00Z`);
+  const diffDays = Math.round((dueMs - todayMs) / 86400000);
+
+  if (diffDays < 0) {
+    return <Badge tone="danger">Overdue ({Math.abs(diffDays)}d)</Badge>;
+  }
+  if (diffDays === 0) {
+    return <Badge tone="danger">Due today</Badge>;
+  }
+  if (diffDays <= 7) {
+    return <Badge tone="amber">Due in {diffDays}d</Badge>;
+  }
+  return <Badge tone="neutral">In {diffDays}d</Badge>;
+}
