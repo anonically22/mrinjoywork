@@ -1,42 +1,139 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { Pool } from '@neondatabase/serverless';
+import { createCliSql, rootDir } from './neon-client.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.resolve(__dirname, '..');
 const migrationsDir = path.join(rootDir, 'db', 'migrations');
 
-function loadDevVars() {
-  const devVarsPath = path.join(rootDir, '.dev.vars');
-  if (!fs.existsSync(devVarsPath)) return;
-  const content = fs.readFileSync(devVarsPath, 'utf8');
-  for (const rawLine of content.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('#')) continue;
-    const eqIdx = line.indexOf('=');
-    if (eqIdx === -1) continue;
-    const key = line.slice(0, eqIdx).trim();
-    let val = line.slice(eqIdx + 1).trim();
-    if (
-      (val.startsWith('"') && val.endsWith('"')) ||
-      (val.startsWith("'") && val.endsWith("'"))
-    ) {
-      val = val.slice(1, -1);
+/**
+ * Split a SQL file into individual statements while respecting single quotes,
+ * double quotes, line/block comments, and dollar-quoted blocks.
+ */
+function splitSqlStatements(sql) {
+  const statements = [];
+  let current = '';
+  let i = 0;
+  let inSingle = false;
+  let inDouble = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+  let dollarTag = null;
+
+  while (i < sql.length) {
+    const ch = sql[i];
+    const next = sql[i + 1];
+
+    if (inLineComment) {
+      current += ch;
+      if (ch === '\n') inLineComment = false;
+      i++;
+      continue;
     }
-    if (!(key in process.env)) {
-      process.env[key] = val;
+
+    if (inBlockComment) {
+      current += ch;
+      if (ch === '*' && next === '/') {
+        current += '/';
+        inBlockComment = false;
+        i += 2;
+        continue;
+      }
+      i++;
+      continue;
     }
+
+    if (dollarTag !== null) {
+      if (sql.startsWith(dollarTag, i)) {
+        current += dollarTag;
+        i += dollarTag.length;
+        dollarTag = null;
+        continue;
+      }
+      current += ch;
+      i++;
+      continue;
+    }
+
+    if (inSingle) {
+      current += ch;
+      if (ch === "'" && next === "'") {
+        current += "'";
+        i += 2;
+        continue;
+      }
+      if (ch === "'") inSingle = false;
+      i++;
+      continue;
+    }
+
+    if (inDouble) {
+      current += ch;
+      if (ch === '"' && next === '"') {
+        current += '"';
+        i += 2;
+        continue;
+      }
+      if (ch === '"') inDouble = false;
+      i++;
+      continue;
+    }
+
+    if (ch === '-' && next === '-') {
+      current += '--';
+      inLineComment = true;
+      i += 2;
+      continue;
+    }
+
+    if (ch === '/' && next === '*') {
+      current += '/*';
+      inBlockComment = true;
+      i += 2;
+      continue;
+    }
+
+    if (ch === "'") {
+      current += ch;
+      inSingle = true;
+      i++;
+      continue;
+    }
+
+    if (ch === '"') {
+      current += ch;
+      inDouble = true;
+      i++;
+      continue;
+    }
+
+    if (ch === '$') {
+      const match = sql.slice(i).match(/^\$[A-Za-z_0-9]*\$/);
+      if (match) {
+        dollarTag = match[0];
+        current += dollarTag;
+        i += dollarTag.length;
+        continue;
+      }
+    }
+
+    if (ch === ';') {
+      const trimmed = current.trim();
+      if (trimmed) statements.push(trimmed);
+      current = '';
+      i++;
+      continue;
+    }
+
+    current += ch;
+    i++;
   }
+
+  const tail = current.trim();
+  if (tail) statements.push(tail);
+  return statements;
 }
 
 async function main() {
-  loadDevVars();
-  const databaseUrl = process.env.NEON_DATABASE_URL;
-  if (!databaseUrl) {
-    console.error('Error: NEON_DATABASE_URL is not set in environment or .dev.vars');
-    process.exit(1);
-  }
+  const sql = createCliSql();
 
   const files = fs
     .readdirSync(migrationsDir)
@@ -48,54 +145,43 @@ async function main() {
     return;
   }
 
-  const pool = new Pool({ connectionString: databaseUrl });
+  await sql`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      name        text PRIMARY KEY,
+      applied_at  timestamptz NOT NULL DEFAULT now()
+    )
+  `;
 
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS schema_migrations (
-        name        text PRIMARY KEY,
-        applied_at  timestamptz NOT NULL DEFAULT now()
-      );
-    `);
+  const appliedRows = await sql`SELECT name FROM schema_migrations`;
+  const applied = new Set(appliedRows.map((r) => r.name));
 
-    const appliedRes = await pool.query('SELECT name FROM schema_migrations');
-    const applied = new Set(appliedRes.rows.map((r) => r.name));
-
-    let appliedCount = 0;
-    for (const file of files) {
-      if (applied.has(file)) {
-        console.log(`Skipping ${file} (already applied)`);
-        continue;
-      }
-
-      const sqlText = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
-      const client = await pool.connect();
-      try {
-        await client.query('BEGIN');
-        await client.query(sqlText);
-        await client.query(
-          'INSERT INTO schema_migrations (name) VALUES ($1)',
-          [file]
-        );
-        await client.query('COMMIT');
-        console.log(`Applied ${file}`);
-        appliedCount++;
-      } catch (err) {
-        await client.query('ROLLBACK').catch(() => {});
-        throw new Error(`Migration ${file} failed: ${err.message}`, { cause: err });
-      } finally {
-        client.release();
-      }
+  let appliedCount = 0;
+  for (const file of files) {
+    if (applied.has(file)) {
+      console.log(`Skipping ${file} (already applied)`);
+      continue;
     }
 
-    const typesRes = await pool.query('SELECT count(*)::int AS count FROM ip_types');
-    const statusesRes = await pool.query('SELECT count(*)::int AS count FROM ip_statuses');
-    console.log(
-      `Done. Applied ${appliedCount} migration(s). ip_types=${typesRes.rows[0].count}, ip_statuses=${statusesRes.rows[0].count}`
-    );
-  } finally {
-    await pool.end();
+    const sqlText = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+    const statements = splitSqlStatements(sqlText);
+
+    try {
+      await sql.transaction((tx) => [
+        ...statements.map((stmt) => tx.query(stmt)),
+        tx.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file])
+      ]);
+      console.log(`Applied ${file} (${statements.length} statements)`);
+      appliedCount++;
+    } catch (err) {
+      throw new Error(`Migration ${file} failed: ${err.message}`, { cause: err });
+    }
   }
+
+  const [typeCountRow] = await sql`SELECT count(*)::int AS count FROM ip_types`;
+  const [statusCountRow] = await sql`SELECT count(*)::int AS count FROM ip_statuses`;
+  console.log(
+    `Done. Applied ${appliedCount} migration(s). ip_types=${typeCountRow.count}, ip_statuses=${statusCountRow.count}`
+  );
 }
 
 main().catch((err) => {

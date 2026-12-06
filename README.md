@@ -37,5 +37,10 @@ Internal IP Case Manager for Mrinjoy & Partners (`https://work.mrinjoypartners.i
 - `npm run dev` — Build and start `wrangler dev`
 - `npm run migrate` — Apply pending SQL migrations in `db/migrations/`
 - `npm run create-dev` — Create the first `dev` user account interactively
-- `npm test` — Run unit tests (`node --test tests/`)
+- `npm test` — Run unit tests (`node --test "tests/*.test.js"`)
 - `npm run deploy` — Build and deploy to Cloudflare Workers
+
+## PBKDF2 Benchmark (100,000 iterations, SHA-256)
+
+- **Local Node.js (`scripts/benchmark-pbkdf2.mjs`):** min `16.01 ms`, avg `16.63 ms`, max `18.29 ms` (10 runs)
+- **Cloudflare Worker (`GET /api/auth/benchmark`):** *pending measurement inside Worker runtime*
