@@ -4,5 +4,8 @@ node_modules/
 .env.*
 .wrangler/
 public/assets/
+plan.md
+guide.md
+progress.md
 .DS_Store
 Thumbs.db
