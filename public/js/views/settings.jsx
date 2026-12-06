@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { Badge } from '../components/badge.jsx';
 import { Modal } from '../components/modal.jsx';
@@ -30,11 +30,35 @@ export function SettingsView() {
   });
   const [savingStatus, setSavingStatus] = useState(false);
 
+  // Notification recipients
+  const [recipients, setRecipients] = useState([]);
+  const [loadingRecs, setLoadingRecs] = useState(false);
+  const [recModalOpen, setRecModalOpen] = useState(false);
+  const [editingRec, setEditingRec] = useState(null);
+  const [recForm, setRecForm] = useState({ name: '', email: '', is_active: true });
+  const [savingRec, setSavingRec] = useState(false);
+
+  const loadRecipients = useCallback(async () => {
+    setLoadingRecs(true);
+    try {
+      const data = await api('/api/notification-recipients');
+      setRecipients(data.recipients || []);
+    } finally {
+      setLoadingRecs(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!isDev && isAdmin) {
       setTab('recipients');
     }
   }, [isDev, isAdmin]);
+
+  useEffect(() => {
+    if ((isDev || isAdmin) && tab === 'recipients') {
+      loadRecipients();
+    }
+  }, [isDev, isAdmin, tab, loadRecipients]);
 
   if (!isDev && !isAdmin) {
     return (
@@ -377,18 +401,93 @@ export function SettingsView() {
         </div>
       )}
 
-      {/* Tab 3: Notification Recipients (Phase 7) */}
+      {/* Tab 3: Notification Recipients */}
       {tab === 'recipients' && (
-        <div className="bg-surface border border-ui p-8">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold">
-            Phase 7
-          </p>
-          <h2 className="text-2xl font-display text-parchment mt-1">
-            Internal Reminder Recipients
-          </h2>
-          <p className="text-sm text-muted mt-2">
-            Notification recipients management and the daily 08:00 IST Resend reminder job will be enabled in Phase 7.
-          </p>
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <p className="text-sm text-muted max-w-2xl">
+              Active team recipients receive automatic daily deadline alerts at 08:00 IST (90, 30, 7, 1 days before and overdue).
+            </p>
+            <PressButton
+              type="button"
+              onClick={() => {
+                setEditingRec(null);
+                setRecForm({ name: '', email: '', is_active: true });
+                setRecModalOpen(true);
+              }}
+              className="btn-primary self-start shrink-0"
+            >
+              + Add recipient
+            </PressButton>
+          </div>
+
+          {loadingRecs ? (
+            <div className="bg-surface border border-ui p-8 text-sm text-muted">
+              Loading recipients...
+            </div>
+          ) : recipients.length === 0 ? (
+            <div className="bg-surface border border-ui p-8 text-center">
+              <p className="font-display text-xl text-parchment">No reminder recipients yet</p>
+              <p className="text-sm text-muted mt-1">
+                Add your two internal team email addresses so daily alerts can be sent.
+              </p>
+            </div>
+          ) : (
+            <div className="bg-surface border border-ui divide-y divide-ui">
+              {recipients.map((r) => (
+                <div
+                  key={r.id}
+                  className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-parchment">{r.name}</p>
+                      <p className="font-mono text-xs text-muted">{r.email}</p>
+                    </div>
+                    <Badge tone={r.is_active ? 'success' : 'neutral'}>
+                      {r.is_active ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingRec(r);
+                        setRecForm({
+                          name: r.name,
+                          email: r.email,
+                          is_active: r.is_active
+                        });
+                        setRecModalOpen(true);
+                      }}
+                      className="font-mono text-[11px] uppercase tracking-wider text-parchment hover:text-gold cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    <span className="text-ui">·</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await api(`/api/notification-recipients/${r.id}`, {
+                          method: 'PATCH',
+                          body: { is_active: !r.is_active }
+                        });
+                        addToast(
+                          r.is_active ? 'Recipient deactivated.' : 'Recipient activated.',
+                          'success'
+                        );
+                        await loadRecipients();
+                      }}
+                      className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-parchment cursor-pointer"
+                    >
+                      {r.is_active ? 'Deactivate' : 'Activate'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -664,6 +763,94 @@ export function SettingsView() {
             </button>
             <PressButton type="submit" disabled={savingStatus} className="btn-primary">
               {savingStatus ? 'Saving...' : 'Save status'}
+            </PressButton>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Add / Edit Recipient Modal */}
+      <Modal
+        open={recModalOpen}
+        onClose={() => setRecModalOpen(false)}
+        eyebrow="Team Alerts"
+        title={editingRec ? 'Edit recipient' : 'Add recipient'}
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSavingRec(true);
+            try {
+              if (editingRec) {
+                await api(`/api/notification-recipients/${editingRec.id}`, {
+                  method: 'PATCH',
+                  body: recForm
+                });
+                addToast('Recipient updated.', 'success');
+              } else {
+                await api('/api/notification-recipients', {
+                  method: 'POST',
+                  body: { name: recForm.name, email: recForm.email }
+                });
+                addToast('Recipient added.', 'success');
+              }
+              setRecModalOpen(false);
+              await loadRecipients();
+            } finally {
+              setSavingRec(false);
+            }
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label htmlFor="rec-name" className="label-eyebrow">
+              Name *
+            </label>
+            <input
+              id="rec-name"
+              type="text"
+              required
+              value={recForm.name}
+              onChange={(e) => setRecForm({ ...recForm, name: e.target.value })}
+              className="input-editorial"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="rec-email" className="label-eyebrow">
+              Email *
+            </label>
+            <input
+              id="rec-email"
+              type="email"
+              required
+              value={recForm.email}
+              onChange={(e) => setRecForm({ ...recForm, email: e.target.value })}
+              className="input-editorial"
+            />
+          </div>
+
+          {editingRec && (
+            <label className="flex items-center gap-2.5 text-sm text-parchment cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(recForm.is_active)}
+                onChange={(e) => setRecForm({ ...recForm, is_active: e.target.checked })}
+                className="h-4 w-4 accent-gold"
+              />
+              <span>Active</span>
+            </label>
+          )}
+
+          <div className="pt-2 flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setRecModalOpen(false)}
+              className="btn-outline"
+            >
+              Cancel
+            </button>
+            <PressButton type="submit" disabled={savingRec} className="btn-primary">
+              {savingRec ? 'Saving...' : 'Save recipient'}
             </PressButton>
           </div>
         </form>

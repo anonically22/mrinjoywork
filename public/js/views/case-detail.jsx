@@ -32,6 +32,17 @@ export function CaseDetailView({ caseId }) {
   const [dlForm, setDlForm] = useState({ due_date: '', label: '', kind: 'custom' });
   const [savingDl, setSavingDl] = useState(false);
 
+  // Client notice modal
+  const [noticeModalOpen, setNoticeModalOpen] = useState(false);
+  const [editingNotice, setEditingNotice] = useState(null);
+  const [noticeForm, setNoticeForm] = useState({
+    deadline_id: '',
+    to_email: '',
+    subject: '',
+    body_text: ''
+  });
+  const [savingNotice, setSavingNotice] = useState(false);
+
   const loadDetail = useCallback(async () => {
     setLoading(true);
     try {
@@ -157,6 +168,120 @@ export function CaseDetailView({ caseId }) {
     }
   }
 
+  function buildNoticeTemplate(dlId) {
+    if (!detail) return { subject: '', body_text: '' };
+    const dl = detail.deadlines.find((d) => String(d.id) === String(dlId)) || detail.deadlines[0];
+    const cRow = detail.case;
+    const dueStr = dl ? formatDisplayDate(dl.due_date) : '';
+    const dlLabel = dl ? dl.label : 'Upcoming action';
+    return {
+      subject: `IP Deadline Reminder: ${cRow.title || cRow.internal_ref} (${cRow.internal_ref})`,
+      body_text: [
+        `Dear ${cRow.client_name || cRow.applicant_name},`,
+        '',
+        `This is a reminder regarding your ${detail.ip_type?.name || cRow.ip_type} matter:`,
+        '',
+        `Reference:      ${cRow.internal_ref}`,
+        cRow.application_no ? `Application No: ${cRow.application_no}` : null,
+        `Title / Mark:   ${cRow.title || '—'}`,
+        `Applicant:      ${cRow.applicant_name}`,
+        `Deadline:       ${dlLabel}`,
+        dueStr ? `Due Date:       ${dueStr}` : null,
+        '',
+        'Please reply to this email with your instructions at your earliest convenience so we can take the necessary action in time.',
+        '',
+        'Regards,',
+        'Mrinjoy & Partners'
+      ]
+        .filter((line) => line !== null)
+        .join('\n')
+    };
+  }
+
+  function openNewNoticeModal() {
+    if (!detail || detail.deadlines.length === 0) {
+      addToast('Add a deadline first before drafting a client notice.', 'info');
+      return;
+    }
+    const defaultDl = detail.deadlines.find((d) => d.status === 'open') || detail.deadlines[0];
+    const tpl = buildNoticeTemplate(defaultDl.id);
+    setEditingNotice(null);
+    setNoticeForm({
+      deadline_id: String(defaultDl.id),
+      to_email: detail.case.client_email || '',
+      subject: tpl.subject,
+      body_text: tpl.body_text
+    });
+    setNoticeModalOpen(true);
+  }
+
+  function openEditNoticeModal(n) {
+    setEditingNotice(n);
+    setNoticeForm({
+      deadline_id: String(n.deadline_id || ''),
+      to_email: n.to_email || '',
+      subject: n.subject || '',
+      body_text: n.body_text || ''
+    });
+    setNoticeModalOpen(true);
+  }
+
+  async function handleSaveNotice(sendNow = false) {
+    setSavingNotice(true);
+    try {
+      let noticeId = editingNotice?.id;
+      if (editingNotice) {
+        await api(`/api/notices/${editingNotice.id}`, {
+          method: 'PATCH',
+          body: {
+            to_email: noticeForm.to_email,
+            subject: noticeForm.subject,
+            body_text: noticeForm.body_text
+          }
+        });
+      } else {
+        const created = await api('/api/notices', {
+          method: 'POST',
+          body: {
+            deadline_id: Number(noticeForm.deadline_id),
+            to_email: noticeForm.to_email,
+            subject: noticeForm.subject,
+            body_text: noticeForm.body_text
+          }
+        });
+        noticeId = created.notice.id;
+      }
+
+      if (sendNow && noticeId) {
+        try {
+          await api(`/api/notices/${noticeId}/send`, { method: 'POST', body: {} });
+          addToast('Client notice sent.', 'success');
+        } catch {
+          // Error toast already shown by api(); refresh detail to show failed status & error
+          await loadDetail();
+          setNoticeModalOpen(false);
+          return;
+        }
+      } else {
+        addToast('Draft saved.', 'success');
+      }
+
+      setNoticeModalOpen(false);
+      await loadDetail();
+    } finally {
+      setSavingNotice(false);
+    }
+  }
+
+  async function handleSendExistingNotice(n) {
+    try {
+      await api(`/api/notices/${n.id}/send`, { method: 'POST', body: {} });
+      addToast('Client notice sent.', 'success');
+    } finally {
+      await loadDetail();
+    }
+  }
+
   if (loading) {
     return (
       <div className="bg-surface border border-ui p-8 text-sm text-muted">Loading case...</div>
@@ -174,8 +299,15 @@ export function CaseDetailView({ caseId }) {
     );
   }
 
-  const { case: c, ip_type: ipTypeObj, statuses, events, deadlines, deadline_markers: markers } =
-    detail;
+  const {
+    case: c,
+    ip_type: ipTypeObj,
+    statuses,
+    events,
+    deadlines,
+    notices,
+    deadline_markers: markers
+  } = detail;
   const currentStatusObj = statuses.find((s) => s.code === c.current_status);
   const typeFieldDefs = IP_FIELDS[c.ip_type] || [];
 
@@ -456,13 +588,85 @@ export function CaseDetailView({ caseId }) {
         </div>
       </div>
 
-      {/* Client Notice Placeholder (Phase 7) */}
-      <div className="bg-surface border border-ui p-6">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold">Phase 7</p>
-        <h2 className="text-2xl font-display text-parchment mt-0.5">Client Notices</h2>
-        <p className="text-sm text-muted mt-1">
-          Drafting and sending client deadline notices via Resend will be enabled in Phase 7.
-        </p>
+      {/* Client Notices */}
+      <div className="bg-surface border border-ui p-6 sm:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold">
+              Manual Approval
+            </p>
+            <h2 className="text-2xl font-display text-parchment mt-0.5">Client Notices</h2>
+          </div>
+          <button type="button" onClick={openNewNoticeModal} className="btn-outline">
+            + Draft client notice
+          </button>
+        </div>
+
+        {!notices || notices.length === 0 ? (
+          <p className="text-sm text-muted">
+            No client notices drafted yet. Draft a notice to review before sending via Resend.
+          </p>
+        ) : (
+          <div className="divide-y divide-ui border border-ui">
+            {notices.map((n) => (
+              <div key={n.id} className="p-4 space-y-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      tone={
+                        n.status === 'sent'
+                          ? 'success'
+                          : n.status === 'failed'
+                            ? 'danger'
+                            : 'amber'
+                      }
+                    >
+                      {n.status}
+                    </Badge>
+                    <span className="font-mono text-xs text-parchment">{n.to_email}</span>
+                    {n.provider_id && (
+                      <span className="font-mono text-[11px] text-muted">
+                        Resend ID: {n.provider_id}
+                      </span>
+                    )}
+                    {n.sent_at && (
+                      <span className="font-mono text-[11px] text-muted">
+                        · {formatDisplayDate(n.sent_at)}
+                      </span>
+                    )}
+                  </div>
+
+                  {n.status !== 'sent' && (
+                    <div className="flex items-center gap-3 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditNoticeModal(n)}
+                        className="font-mono text-[11px] uppercase tracking-wider text-parchment hover:text-gold cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <span className="text-ui">·</span>
+                      <button
+                        type="button"
+                        onClick={() => handleSendExistingNotice(n)}
+                        className="font-mono text-[11px] uppercase tracking-wider text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                      >
+                        {n.status === 'failed' ? 'Retry send' : 'Send'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <p className="text-sm font-medium text-parchment">{n.subject}</p>
+                {n.error && (
+                  <p className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-1.5">
+                    Send error: {n.error}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Edit Case Modal */}
@@ -655,6 +859,119 @@ export function CaseDetailView({ caseId }) {
             </button>
             <PressButton type="submit" disabled={savingDl} className="btn-primary">
               {savingDl ? 'Adding...' : 'Add deadline'}
+            </PressButton>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Draft / Edit Client Notice Modal */}
+      <Modal
+        open={noticeModalOpen}
+        onClose={() => setNoticeModalOpen(false)}
+        eyebrow={c.internal_ref}
+        title={editingNotice ? 'Edit client notice' : 'Draft client notice'}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSaveNotice(false);
+          }}
+          className="space-y-4"
+        >
+          {!editingNotice && (
+            <div>
+              <label htmlFor="nt-dl" className="label-eyebrow">
+                Deadline
+              </label>
+              <select
+                id="nt-dl"
+                value={noticeForm.deadline_id}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const tpl = buildNoticeTemplate(nextId);
+                  setNoticeForm({
+                    ...noticeForm,
+                    deadline_id: nextId,
+                    subject: tpl.subject,
+                    body_text: tpl.body_text
+                  });
+                }}
+                className="input-editorial"
+              >
+                {deadlines.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {formatDisplayDate(d.due_date)} — {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="nt-to" className="label-eyebrow">
+              To email *
+            </label>
+            <input
+              id="nt-to"
+              type="email"
+              required
+              value={noticeForm.to_email}
+              onChange={(e) => setNoticeForm({ ...noticeForm, to_email: e.target.value })}
+              className="input-editorial"
+              placeholder="client@example.com"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="nt-subj" className="label-eyebrow">
+              Subject *
+            </label>
+            <input
+              id="nt-subj"
+              type="text"
+              required
+              value={noticeForm.subject}
+              onChange={(e) => setNoticeForm({ ...noticeForm, subject: e.target.value })}
+              className="input-editorial"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="nt-body" className="label-eyebrow">
+              Message body *
+            </label>
+            <textarea
+              id="nt-body"
+              rows={8}
+              required
+              value={noticeForm.body_text}
+              onChange={(e) => setNoticeForm({ ...noticeForm, body_text: e.target.value })}
+              className="input-editorial font-mono text-xs"
+            />
+          </div>
+
+          <div className="pt-2 flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setNoticeModalOpen(false)}
+              className="btn-outline"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingNotice}
+              className="btn-outline"
+            >
+              {savingNotice ? 'Saving...' : 'Save draft'}
+            </button>
+            <PressButton
+              type="button"
+              disabled={savingNotice}
+              onClick={() => handleSaveNotice(true)}
+              className="btn-primary"
+            >
+              {savingNotice ? 'Sending...' : 'Save & Send'}
             </PressButton>
           </div>
         </form>

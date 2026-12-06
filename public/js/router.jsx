@@ -2,24 +2,24 @@ import { useEffect, useState } from 'react';
 import { AppShell } from './components/layout.jsx';
 import { FadeSlideView } from './motion.jsx';
 import { navigate, useAppStore } from './store.jsx';
+import { AuditView } from './views/audit.jsx';
 import { CaseDetailView } from './views/case-detail.jsx';
 import { CaseNewView } from './views/case-new.jsx';
 import { CasesListView } from './views/cases-list.jsx';
 import { ChangePasswordView } from './views/change-password.jsx';
 import { ClientsView } from './views/clients.jsx';
+import { DashboardView } from './views/dashboard.jsx';
 import { LoginView } from './views/login.jsx';
 import { SettingsView } from './views/settings.jsx';
 import { UsersView } from './views/users.jsx';
 
-function PlaceholderView({ title, subtitle }) {
+function NotFoundView() {
   return (
     <FadeSlideView>
       <div className="bg-surface border border-ui p-8">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold">
-          Phase 3 Auth Ready
-        </p>
-        <h1 className="text-3xl font-display text-parchment mt-1">{title}</h1>
-        <p className="text-sm text-muted mt-2">{subtitle}</p>
+        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold">404</p>
+        <h1 className="text-3xl font-display text-parchment mt-1">Page not found</h1>
+        <p className="text-sm text-muted mt-2">Select a section from the navigation menu.</p>
       </div>
     </FadeSlideView>
   );
@@ -75,12 +75,7 @@ export function Router() {
 
   let content;
   if (hash === '#/dashboard' || hash === '#/' || hash === '#') {
-    content = (
-      <PlaceholderView
-        title={`Welcome, ${user.full_name}`}
-        subtitle={`Signed in as ${user.username} (${user.role}). Dashboard, cases, clients, team, and reminders will unlock in Phases 4–7.`}
-      />
-    );
+    content = <DashboardView />;
   } else if (hash === '#/cases') {
     content = <CasesListView />;
   } else if (hash === '#/cases/new') {
@@ -94,19 +89,9 @@ export function Router() {
   } else if (hash === '#/settings') {
     content = <SettingsView />;
   } else if (hash === '#/audit') {
-    content = (
-      <PlaceholderView
-        title="Audit Log"
-        subtitle="Audit log viewer will be built in Phase 7."
-      />
-    );
+    content = <AuditView />;
   } else {
-    content = (
-      <PlaceholderView
-        title="Page not found"
-        subtitle="Select a section from the navigation menu."
-      />
-    );
+    content = <NotFoundView />;
   }
 
   return <AppShell currentPath={hash}>{content}</AppShell>;
