@@ -14,7 +14,7 @@
   "vars": {
     "APP_NAME": "Mrinjoy Work",
     "MAIL_FROM": "Mrinjoy Work <reminders@mrinjoypartners.in>",
-    "MAIL_REPLY_TO": "REPLACE_WITH_YOUR_GMAIL",
+    "MAIL_REPLY_TO": "anirbaan703@gmail.com",
     "TEAM_TIMEZONE": "Asia/Kolkata"
   },
   "routes": [
