@@ -1,0 +1,29 @@
+{
+  "name": "mrinjoywork",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mrinjoy Work - Internal IP Case Manager",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/styles/input.css -o ./public/assets/app.css --minify",
+    "build:js": "esbuild public/js/main.jsx --bundle --format=esm --jsx=automatic --minify --outfile=public/assets/app.js",
+    "build": "npm run build:css && npm run build:js",
+    "dev": "npm run build && wrangler dev",
+    "migrate": "node scripts/migrate.mjs",
+    "create-dev": "node scripts/create-dev.mjs",
+    "test": "node --test tests/",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.3.5",
+    "wrangler": "4.171.0"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
+    "framer-motion": "15.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

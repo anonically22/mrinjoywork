@@ -1,0 +1,23 @@
+{
+  "name": "mrinjoywork",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "triggers": {
+    "crons": ["30 2 * * *"]
+  },
+  "vars": {
+    "APP_NAME": "Mrinjoy Work",
+    "MAIL_FROM": "Mrinjoy Work <reminders@mrinjoypartners.in>",
+    "MAIL_REPLY_TO": "REPLACE_WITH_YOUR_GMAIL",
+    "TEAM_TIMEZONE": "Asia/Kolkata"
+  },
+  "routes": [
+    { "pattern": "work.mrinjoypartners.in", "custom_domain": true }
+  ]
+}
