@@ -572,7 +572,7 @@ export function CaseDetailView({ caseId }) {
             <ol className="space-y-4 border-l border-gold/40 pl-4 ml-1">
               {events.map((ev) => (
                 <li key={ev.id} className="relative">
-                  <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-gold" />
+                  <span className="absolute -left-[21px] top-1.5 h-2 w-2 bg-navy" />
                   <p className="font-mono text-[11px] text-muted">
                     {formatDisplayDate(ev.event_date)}
                     {ev.changed_by_name ? ` · ${ev.changed_by_name}` : ''}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { WorkLogo } from '../components/brand.jsx';
+import { CornerMarkers, WorkLogo } from '../components/brand.jsx';
 import { FadeSlideView, PressButton } from '../motion.jsx';
 import { navigate, useAppStore } from '../store.jsx';
 
@@ -50,22 +50,23 @@ export function ChangePasswordView() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center px-4 py-12">
+    <div className="min-h-screen bg-cream flex flex-col justify-center px-4 py-12">
       <FadeSlideView className="max-w-md w-full mx-auto">
         <div className="mb-8 flex justify-center">
-          <WorkLogo variant="horizontal" size={34} />
+          <WorkLogo variant="horizontal" size={36} />
         </div>
 
-        <div className="bg-surface border border-ui p-8 sm:p-10 shadow-sm">
+        <div className="relative bg-surface border border-navy p-8 sm:p-10 shadow-sm">
+          <CornerMarkers />
           <div className="mb-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-blue">
               Security Requirement
             </p>
-            <h1 className="text-3xl font-display text-parchment mt-1">
+            <h1 className="text-3xl font-display font-bold text-navy mt-1">
               Change password
             </h1>
             {user?.must_change_pw && (
-              <p className="mt-2 text-sm text-muted">
+              <p className="mt-2 text-sm text-blue">
                 You are using a temporary password. Choose a new password of at least 12 characters to continue.
               </p>
             )}

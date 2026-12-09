@@ -2,9 +2,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useAppStore } from '../store.jsx';
 
 const TONE_STYLES = {
-  error: 'border-red-300 bg-red-50 text-red-900',
-  success: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  info: 'border-gold/40 bg-surface text-parchment'
+  error: 'border-red-400 bg-red-50 text-red-900',
+  success: 'border-emerald-400 bg-emerald-50 text-emerald-900',
+  info: 'border-navy bg-surface text-navy'
 };
 
 export function ToastStack() {
@@ -25,7 +25,7 @@ export function ToastStack() {
             exit={reduce ? {} : { opacity: 0, y: 6 }}
             transition={{ duration: 0.18 }}
             role="status"
-            className={`pointer-events-auto flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm shadow-sm ${
+            className={`pointer-events-auto flex items-start justify-between gap-3 border px-4 py-3 text-sm shadow-sm ${
               TONE_STYLES[t.tone] || TONE_STYLES.info
             }`}
           >
@@ -34,7 +34,7 @@ export function ToastStack() {
               type="button"
               onClick={() => removeToast(t.id)}
               aria-label="Dismiss notification"
-              className="font-mono text-xs opacity-60 hover:opacity-100 cursor-pointer"
+              className="text-xs opacity-60 hover:opacity-100 cursor-pointer"
             >
               ×
             </button>

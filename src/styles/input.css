@@ -1,30 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #F8F6F2;
-  --color-surface: #FFFFFF;
-  --color-stone: #F5F5F0;
-  --color-parchment: #111111;
-  --color-gold: #C9A96E;
-  --color-gold-hover: #A8864C;
-  --color-muted: #6B7280;
-  --color-ui: #E5E0D8;
+  --color-navy: #213555;
+  --color-blue: #3E5879;
+  --color-cream: #F5EFE7;
 
-  --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-body: "Montserrat", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --font-label: "IBM Plex Mono", ui-monospace, monospace;
+  /* Semantic aliases derived strictly from #213555, #3E5879, and #F5EFE7 */
+  --color-background: #F5EFE7;
+  --color-surface: #FFFFFF;
+  --color-stone: rgba(62, 88, 121, 0.06);
+  --color-parchment: #213555;
+  --color-gold: #3E5879;
+  --color-gold-hover: #213555;
+  --color-muted: #3E5879;
+  --color-ui: rgba(62, 88, 121, 0.25);
+
+  --font-display: "Host Grotesk", system-ui, sans-serif;
+  --font-serif: "Petit Formal Script", Georgia, cursive;
+  --font-body: "Montserrat", system-ui, sans-serif;
+  --font-sans: "Montserrat", system-ui, sans-serif;
+  --font-mono: "Montserrat", system-ui, sans-serif;
+  --font-label: "Montserrat", system-ui, sans-serif;
 }
 
 @layer base {
   :root {
-    --bg-primary: #F8F6F2;
-    --bg-surface: #FFFFFF;
-    --text-main: #111111;
-    --text-muted: #6B7280;
-    --accent: #C9A96E;
-    --accent-hover: #A8864C;
-    --border-ui: #E5E0D8;
+    --color-navy: #213555;
+    --color-blue: #3E5879;
+    --color-cream: #F5EFE7;
   }
 
   html {
@@ -34,60 +37,67 @@
   }
 
   body {
-    font-family: var(--font-body);
-    background-color: var(--bg-primary);
-    color: var(--text-main);
+    font-family: "Montserrat", system-ui, sans-serif;
+    background-color: #F5EFE7;
+    color: #213555;
     line-height: 1.6;
   }
 
   h1, h2, h3, h4 {
-    font-family: "Cormorant Garamond", Georgia, serif;
-    font-weight: 500;
+    font-family: "Host Grotesk", system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #213555;
   }
 
   ::selection {
-    background-color: #C9A96E;
-    color: #FFFFFF;
+    background-color: #213555;
+    color: #F5EFE7;
   }
 
   ::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
+    width: 3px;
+    height: 3px;
   }
   ::-webkit-scrollbar-track {
-    background: #F8F6F2;
+    background: #F5EFE7;
   }
   ::-webkit-scrollbar-thumb {
-    background: #E5E0D8;
+    background: rgba(62, 88, 121, 0.35);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #6B7280;
+    background: #213555;
   }
 }
 
 .btn-primary {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 9999px;
-  background: rgba(17, 17, 17, 0.95);
-  color: #FFFFFF;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
+  border-radius: 0;
+  border: 1px solid #213555;
+  background-color: #213555;
+  color: #F5EFE7;
+  font-family: "Montserrat", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 12px 24px;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+  letter-spacing: 0.14em;
+  padding: 11px 22px;
+  transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
 }
 .btn-primary:hover:not(:disabled) {
-  background: #111111;
-  transform: translateY(-1px);
+  background-color: #3E5879;
+  border-color: #3E5879;
 }
 .btn-primary:focus-visible {
-  outline: 2px solid #C9A96E;
+  outline: 2px solid #3E5879;
   outline-offset: 2px;
 }
 .btn-primary:disabled {
@@ -100,52 +110,64 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.85);
-  color: #111111;
-  border: 1px solid rgba(17, 17, 17, 0.14);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
+  border-radius: 0;
+  background-color: transparent;
+  color: #213555;
+  border: 1px solid #213555;
+  font-family: "Montserrat", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   padding: 11px 22px;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+  transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
 }
 .btn-outline:hover:not(:disabled) {
-  border-color: #C9A96E;
-  transform: translateY(-1px);
+  background-color: #3E5879;
+  border-color: #3E5879;
+  color: #F5EFE7;
 }
 .btn-outline:focus-visible {
-  outline: 2px solid #C9A96E;
+  outline: 2px solid #3E5879;
   outline-offset: 2px;
+}
+.btn-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .input-editorial {
   width: 100%;
+  border-radius: 0;
   background-color: #FFFFFF;
-  border: 1px solid #E5E0D8;
-  border-bottom: 1.5px solid rgba(201, 169, 110, 0.45);
+  border: 1px solid rgba(62, 88, 121, 0.25);
+  border-bottom: 1.5px solid #3E5879;
   padding: 10px 14px;
-  color: #111111;
-  font-family: var(--font-body);
+  color: #213555;
+  font-family: "Montserrat", system-ui, sans-serif;
   font-size: 14px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .input-editorial:focus {
   outline: none;
-  border-color: #C9A96E;
-  box-shadow: 0 0 0 2px rgba(201, 169, 110, 0.2);
+  border-color: #213555;
+  box-shadow: 0 0 0 2px rgba(33, 53, 85, 0.14);
 }
 
 .label-eyebrow {
   display: block;
-  font-family: var(--font-mono);
+  font-family: "Montserrat", system-ui, sans-serif;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.15em;
-  color: #A8864C;
+  letter-spacing: 0.18em;
+  color: #3E5879;
   margin-bottom: 6px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

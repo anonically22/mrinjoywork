@@ -1,15 +1,17 @@
 const TONES = {
-  gold: 'border-gold/50 bg-gold/10 text-parchment',
-  neutral: 'border-ui bg-stone text-parchment',
-  success: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  amber: 'border-amber-300 bg-amber-50 text-amber-900',
-  danger: 'border-red-300 bg-red-50 text-red-900'
+  gold: 'border-navy bg-navy text-cream',
+  navy: 'border-navy bg-navy text-cream',
+  blue: 'border-blue/30 bg-blue/[0.08] text-navy',
+  neutral: 'border-blue/25 bg-blue/[0.06] text-navy',
+  success: 'border-emerald-400 bg-emerald-50 text-emerald-900',
+  amber: 'border-amber-400 bg-amber-50 text-amber-950',
+  danger: 'border-red-400 bg-red-50 text-red-900'
 };
 
 export function Badge({ tone = 'neutral', children, className = '' }) {
   return (
     <span
-      className={`inline-flex items-center border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider whitespace-nowrap ${
+      className={`inline-flex items-center border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] whitespace-nowrap ${
         TONES[tone] || TONES.neutral
       } ${className}`}
     >
@@ -19,7 +21,7 @@ export function Badge({ tone = 'neutral', children, className = '' }) {
 }
 
 export function RoleBadge({ role }) {
-  const tone = role === 'dev' ? 'gold' : role === 'admin' ? 'amber' : 'neutral';
+  const tone = role === 'dev' ? 'navy' : role === 'admin' ? 'blue' : 'neutral';
   return <Badge tone={tone}>{role}</Badge>;
 }
 

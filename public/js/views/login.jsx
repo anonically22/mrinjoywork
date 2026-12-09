@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { WorkLogo } from '../components/brand.jsx';
+import { CornerMarkers, WorkLogo } from '../components/brand.jsx';
 import { FadeSlideView, PressButton } from '../motion.jsx';
 import { navigate, useAppStore } from '../store.jsx';
 
@@ -41,18 +41,21 @@ export function LoginView() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center px-4 py-12">
+    <div className="min-h-screen bg-cream flex flex-col justify-center px-4 py-12">
       <FadeSlideView className="max-w-md w-full mx-auto">
         <div className="mb-8 flex justify-center">
-          <WorkLogo variant="stacked" size={44} />
+          <WorkLogo variant="stacked" size={48} />
         </div>
 
-        <div className="bg-surface border border-ui p-8 sm:p-10 shadow-sm">
+        <div className="relative bg-surface border border-navy p-8 sm:p-10 shadow-sm">
+          <CornerMarkers />
           <div className="mb-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-blue">
               Internal Practice Portal
             </p>
-            <h1 className="text-3xl font-display text-parchment mt-1">Sign in</h1>
+            <h1 className="text-3xl font-display font-bold text-navy mt-1">
+              Sign <span className="font-serif font-normal text-[0.95em] underline decoration-blue underline-offset-4">in</span>
+            </h1>
           </div>
 
           {errorMsg && (
@@ -111,7 +114,7 @@ export function LoginView() {
           </form>
         </div>
 
-        <p className="mt-6 text-center font-mono text-[11px] text-muted">
+        <p className="mt-6 text-center text-[11px] uppercase tracking-[0.18em] text-blue">
           Mrinjoy &amp; Partners · Confidential IP Case System
         </p>
       </FadeSlideView>

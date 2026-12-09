@@ -183,7 +183,7 @@ export function DashboardView() {
 
       {/* Open Cases by IP Type */}
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold mb-3">
+        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-blue mb-3">
           Active Docket by IP Type
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -191,12 +191,12 @@ export function DashboardView() {
             <a
               key={t.code}
               href="#/cases"
-              className="bg-surface border border-ui p-4 hover:border-gold transition-colors block"
+              className="bg-surface border border-blue/25 p-4 hover:border-navy hover:bg-blue/[0.06] transition-colors block"
             >
-              <p className="font-mono text-[10px] uppercase tracking-wider text-muted truncate">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue truncate">
                 {t.name}
               </p>
-              <p className="font-display text-3xl text-parchment mt-1">{t.count}</p>
+              <p className="font-display font-bold text-3xl text-navy mt-1 tabular-nums">{t.count}</p>
             </a>
           ))}
         </div>
